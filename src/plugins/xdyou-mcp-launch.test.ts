@@ -9,6 +9,14 @@ import { mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync } from "node:
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
+test("packaged Electron callers reuse their GUI executable without an npm Electron dependency", {skip:process.platform!=="win32"},()=>{
+  const before=Object.getOwnPropertyDescriptor(process.versions,"electron");
+  try{
+    Object.defineProperty(process.versions,"electron",{value:"packaged-runtime",configurable:true});
+    assert.equal(xdyouMcpCommand().command,process.execPath);
+  }finally{if(before)Object.defineProperty(process.versions,"electron",before);else delete (process.versions as unknown as Record<string,string>).electron;}
+});
+
 test("missing Electron runtime fails without executing its package loader or installer", () => {
   const root=mkdtempSync(join(tmpdir(),"xdyou-no-installer-")),marker=join(root,"installer-ran");
   try {

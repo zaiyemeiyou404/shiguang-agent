@@ -33,7 +33,7 @@ export function xdyouMcpCommand(): { command: string; args: string[]; env?: Reco
   // this script is too late. Electron's GUI executable supports Node stdio
   // without allocating a console; the same package already owns login UI.
   const command = process.platform === "win32"
-    ? installedWindowsMcpRuntime(dirname(createRequire(import.meta.url).resolve("electron/package.json")))
+    ? (process.versions.electron ? process.execPath : installedWindowsMcpRuntime(dirname(createRequire(import.meta.url).resolve("electron/package.json"))))
     : process.execPath;
   if (typeof command !== "string" || !command.trim()) throw new Error("MCP background runtime unavailable");
   return {
