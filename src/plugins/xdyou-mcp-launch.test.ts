@@ -4,6 +4,25 @@ import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { xdyouMcpCommand } from "./xdyou-mcp.js";
+import * as mcp from "./xdyou-mcp.js";
+import { mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+
+test("missing Electron runtime fails without executing its package loader or installer", () => {
+  const root=mkdtempSync(join(tmpdir(),"xdyou-no-installer-")),marker=join(root,"installer-ran");
+  try {
+    writeFileSync(join(root,"index.js"),`require('fs').writeFileSync(${JSON.stringify(marker)},'ran')`);
+    writeFileSync(join(root,"install.js"),`require('fs').writeFileSync(${JSON.stringify(marker)},'ran')`);
+    const resolveRuntime=(mcp as unknown as {installedWindowsMcpRuntime:(directory:string)=>string}).installedWindowsMcpRuntime;
+    assert.throws(()=>resolveRuntime(root),/^Error: MCP background runtime unavailable$/);
+    writeFileSync(join(root,"path.txt"),"../unexpected.exe");
+    assert.throws(()=>resolveRuntime(root),/^Error: MCP background runtime unavailable$/);
+    mkdirSync(join(root,"dist"));writeFileSync(join(root,"path.txt"),"electron.exe");
+    assert.throws(()=>resolveRuntime(root),/^Error: MCP background runtime unavailable$/);
+    assert.equal(existsSync(marker),false);
+  }finally{rmSync(root,{recursive:true,force:true});}
+});
 
 test("Windows MCP uses a GUI-subsystem runtime and exits when its stdio owner disconnects", { skip: process.platform !== "win32", timeout: 15_000 }, async () => {
   const launch = xdyouMcpCommand() as ReturnType<typeof xdyouMcpCommand> & { env?: Record<string,string> };
