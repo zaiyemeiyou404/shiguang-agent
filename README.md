@@ -48,6 +48,14 @@ XDYOU_SYNC_DIR = "<你的缓存目录>"
 
 DeepSeek Harness cordis 使用同一个 `node` 与 `dist/plugins/xdyou-mcp.js`，卡片客户端使用本仓库的 `dsh/xdyou-dsh-card`。
 
+Windows 桌面宿主应使用无控制台入口，避免宿主直接启动 `node.exe` 时弹出空白窗口。构建后运行下面的命令取得本机启动配置，将输出的 `command`、`args`、`env` 合并到原 MCP 条目；保留原有缓存目录等环境变量：
+
+```text
+node --input-type=module -e "import('./dist/plugins/xdyou-mcp.js').then(m => console.log(JSON.stringify(m.xdyouMcpCommand(), null, 2)))"
+```
+
+Windows 配置使用本项目已有的 Electron GUI 可执行文件，设置 `ELECTRON_RUN_AS_NODE=1` 运行同一份 stdio MCP。无需额外常驻程序、端口或授权；输入管道关闭即退出。登录工具打开授权窗口前会移除该环境变量，正常登录窗口不隐藏。命令行手动运行和非 Windows 环境仍可使用 `node`。
+
 ## 0.2.48 更新
 
 - 新增可治理的 Git 工具：`git_commit` 只在本地创建提交；`git_push` 必须逐次确认后才会推送远程。

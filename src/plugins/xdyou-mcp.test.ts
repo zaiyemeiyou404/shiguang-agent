@@ -13,7 +13,7 @@ test("xdyou MCP adapter lists campus tools and reads a local cache", { timeout: 
     id: "xdyou",
     command: launch.command,
     args: launch.args,
-    env: { XDYOU_DATA_DIR: dir, XDYOU_BOARD: "0" },
+    env: { ...launch.env, XDYOU_DATA_DIR: dir, XDYOU_BOARD: "0" },
   }, {
     discoveryTimeoutMs: 8_000,
     requestTimeoutMs: 8_000,

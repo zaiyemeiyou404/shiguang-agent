@@ -1,6 +1,7 @@
 import { createInterface } from "node:readline";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 import { campusCardFromOutput, renderCardText, XDYOU_CARD_URI, type CampusCard } from "./xdyou-board.js";
 import { readXdyouBoardHtml } from "./xdyou-board-server.js";
 import { xdyouPlugin } from "./xdyou-plugin.js";
@@ -15,10 +16,18 @@ interface JsonRpcRequest {
   params?: unknown;
 }
 
-export function xdyouMcpCommand(): { command: string; args: string[] } {
+export function xdyouMcpCommand(): { command: string; args: string[]; env?: Record<string,string> } {
+  // External desktop hosts own process creation, so setting windowsHide in
+  // this script is too late. Electron's GUI executable supports Node stdio
+  // without allocating a console; the same package already owns login UI.
+  const command = process.platform === "win32"
+    ? (process.versions.electron ? process.execPath : createRequire(import.meta.url)("electron") as unknown)
+    : process.execPath;
+  if (typeof command !== "string" || !command.trim()) throw new Error("MCP background runtime unavailable");
   return {
-    command: process.execPath,
+    command,
     args: [fileURLToPath(new URL("./xdyou-mcp.js", import.meta.url))],
+    ...(process.platform === "win32" ? { env: { ELECTRON_RUN_AS_NODE: "1" } } : {}),
   };
 }
 
